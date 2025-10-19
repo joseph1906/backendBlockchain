@@ -23,16 +23,20 @@ connection.connect(err => {
 const bcrypt = require('bcrypt');
 
 app.post('/signup', async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password, name } = req.body;
 
-    if (!username || !password) {
+    if (!username || !password || !name) {
         return res.status(400).json({ message: 'Username and password required' });
     }
 
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
-        const query = 'INSERT INTO Blockchain (username, password) VALUES (?, ?)';
-        connection.query(query, [username, hashedPassword], (err, results) => {
+        const query = 'INSERT INTO Blockchain (username, password, name) VALUES (?, ?, ?)';
+        const testQuery = 'SELECT * FROM Blockchain WHERE username = ? || name = ?';
+        if (testQuery) {
+            return res.status(409).json({message : 'Username or name already exists'})
+        } else {
+        connection.query(query, [username, hashedPassword, name], (err, results) => {
             if (err) {
                 console.error('Database error:', err);
                 return res.status(500).json({ message: 'Internal server error' });
@@ -40,6 +44,7 @@ app.post('/signup', async (req, res) => {
 
             return res.status(201).json({ message: 'User created', userId: results.insertId });
         });
+    }
     } catch (err) {
         console.error('Hashing error:', err);
         res.status(500).json({ message: 'Error creating user' });
@@ -48,14 +53,14 @@ app.post('/signup', async (req, res) => {
 
 
 app.post('/signup', (req, res) => {
-    const { username, password } = req.body;
+    const { username, password, name } = req.body;
 
-    if (!username || !password) {
+    if (!username || !password || !name) {
         return res.status(400).json({ message: 'Username and password are required' });
     }
 
-    const query = 'INSERT INTO Blockchain (username, password) VALUES (?, ?)';
-    connection.query(query, [username, password], (err, results) => {
+    const query = 'INSERT INTO Blockchain (username, password, name) VALUES (?, ?, ?)';
+    connection.query(query, [username, password, name], (err, results) => {
         if (err) {
             console.error('Database error:', err);
             return res.status(500).json({ message: 'Internal server error' });
